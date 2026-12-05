@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.houwenn.knowledgematrix'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'com.houwenn.knowledgematrix'
+  minSdk 26
+  targetSdk 34
+  versionCode 100
+  versionName '1.0.0'
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+def signingFile = System.getenv('ZHIXI_KEYSTORE')
+def signingPass = System.getenv('ZHIXI_STOREPASS')
+if (signingFile && signingPass) {
+ android {
+  signingConfigs {
+   release {
+    storeFile file(signingFile)
+    storePassword signingPass
+    keyAlias 'zhixi-release'
+    keyPassword signingPass
+    storeType 'PKCS12'
+   }
+  }
+  buildTypes { release { signingConfig signingConfigs.release } }
+ }
+}
