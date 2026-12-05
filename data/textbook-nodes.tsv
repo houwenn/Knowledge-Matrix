@@ -1,0 +1,52 @@
+# id|module|name|keywords|prerequisites|description
+hw-io|hardware|总线、中断与 DMA|总线,中断,DMA,I/O,输入输出|cpu|数据总线传输数据，地址总线定位单元，控制总线传递控制信号。DMA 控制器在 CPU 设置后执行数据块传送；中断用于通知 CPU 处理事件。
+hw-pipeline|hardware|流水线与并行处理|流水线,吞吐率,加速比,并行|cpu|等长 k 级流水线完成 n 项任务理想需 n+k−1 个周期，实际考虑各级不同耗时及停顿；吞吐率与单次延迟不同。
+hw-cache|hardware|高速缓存与局部性|cache,命中率,局部性,映射,平均访问|memory|利用局部性缩短访问延迟，分清直接映射、全相联和组相联。若未命中额外代价为 P，AMAT=命中访问时间+(1−命中率)×P。
+hw-crypto|hardware|密码与认证机制|摘要,哈希,签名,证书,认证,密钥|cpu|对称加密共享密钥，公钥机制用于加密或签名等用途，摘要用于检测变更；身份认证确认主体，签名不等同于内容保密。
+lang-concepts|language|类型、作用域和参数|类型,作用域,参数,数据类型,表达式| |区分静态与动态检查、局部与全局作用域；分析程序时记录变量状态及函数调用的参数传递语义。
+ds-string|algorithm|串与模式匹配|串,子串,模式匹配,KMP|ds-linear|串的子串由连续字符组成。朴素匹配遇失配回退，KMP 利用已匹配前缀与后缀关系减少重复比较。
+ds-array|algorithm|数组地址与矩阵压缩|数组,矩阵,行优先,列优先,稀疏|ds-linear|按存储顺序将多维下标映射到线性偏移，乘元素长度后加基址。稀疏、对称矩阵可通过坐标或只存一半减少空间。
+ds-graph|algorithm|图遍历、最短路与生成树|图,邻接表,拓扑排序,Dijkstra,生成树|ds-tree|BFS 按层扩展；DFS 沿路径深入。Dijkstra 适用于非负权，最小生成树目标是全图连接总边权最小。
+ds-recursion|algorithm|递归与复杂度|递归,分治,复杂度,递归栈|ds-linear|递归必须有终止条件和缩小规模的递推步骤；时间分析可由递推式估计，还要计入栈空间。
+os-intro|os|操作系统职责与分类|内核,系统调用,批处理,分时,实时|cpu|操作系统管理资源并提供抽象；区分批处理、分时交互和实时约束，系统调用跨越用户态和内核态边界。
+os-scheduling|os|调度与周转时间|调度,周转时间,等待时间,FCFS,时间片|os-process|周转时间=完成时刻−到达时刻；单 CPU 不含 I/O 时等待时间=周转−执行时间。时间片过小会增加上下文切换。
+os-deadlock|os|死锁与安全序列|死锁,银行家算法,资源分配图,安全序列|os-process|死锁需四个必要条件；预防破坏必要条件，避免检查安全状态，检测与恢复处理已发生死锁。安全状态不等同于无等待。
+os-device|os|I/O 缓冲与磁盘调度|设备管理,磁盘调度,SSTF,SCAN,SPOOL|os-intro,hw-io|缓冲缓和速度差，设备驱动承接设备操作，SPOOLing 借外存共享设备。磁盘调度按初始磁头位置和方向逐项计算寻道距离。
+os-job|os|作业与多级调度|作业,作业调度,高级调度,后备队列|os-scheduling|作业调度负责准入；进程调度选择就绪执行单元，二者的资源分配粒度和时间尺度不同。
+net-topology|network|交换方式与网络拓扑|网络拓扑,星形,总线,分组交换,电路交换| |拓扑是连接关系。分组交换按分组共享链路，电路交换预留通路，延迟和资源利用率取决于流量及实现。
+net-device|network|网络设备与传输介质|交换机,路由器,中继器,光纤,广播域|net-topology,net-layer|交换机通常按链路层地址转发，路由器依据 IP 路由选择下一跳；物理介质影响距离、带宽、抗干扰。
+net-protocol|network|协议分层与 TCP/IP|TCP,UDP,ARP,IP,协议栈,以太网|net-layer|TCP 提供连接、可靠、有序字节流；UDP 提供无连接数据报；IP 寻址转发；ARP 解析同链路 IPv4 地址。
+net-ip|network|IP 地址、子网与 DNS|子网掩码,CIDR,网络地址,广播地址,DNS|net-protocol|网络地址为 IP 与掩码按位与，普通 IPv4 子网可用地址数通常减网络及广播地址。DNS 提供名称解析。
+net-defense|network|网络防御与访问控制|防火墙,入侵检测,VPN,拒绝服务,审计|net-security|防火墙负责按策略控制通信，检测系统识别异常，VPN 用于受保护通道；安全需多层措施和日志审计。
+db-data-model|db|数据模型三要素|数据模型,数据结构,数据操作,数据约束,ER|db-model|数据模型定义结构、可执行操作和完整性约束。概念模型描述业务，逻辑模型表达数据库结构，物理模型涉及存储。
+db-mining|db|数据挖掘与分析任务|数据挖掘,分类,聚类,关联规则|db-model|分类使用标签预测类别，聚类按相似性形成群组，关联规则描述共同出现模式；区分支持度和置信度。
+rel-algebra|rel|关系代数基本与扩展运算|选择,投影,笛卡尔积,关系除法,连接|rel-model|选择取行，投影取列；并差要求相容，连接结合多个关系，除法表达对全体指定值的匹配。
+rel-calculus|rel|元组与域关系演算|元组演算,域演算,量词,谓词,安全表达式|rel-algebra|关系演算描述结果满足的谓词；元组变量表示元组，域变量表示属性值。全称可通过不存在反例表达。
+sql-basics|sql|SQL 语言构成与执行逻辑|DDL,DML,SELECT,DISTINCT,SQL语言|rel-model|区分定义、操作与控制命令；SQL 查询是声明式，语法书写顺序不等于逻辑处理顺序。
+sql-constraints|sql|SQL 表约束与外键动作|PRIMARY KEY,FOREIGN KEY,CHECK,NOT NULL,CASCADE|db-integrity,sql-dml|主键唯一非空，外键约束引用关系，CHECK 限制合法值；外键删除动作包括限制、级联等，需按定义理解。
+sql-trigger|sql|触发器事件和执行时机|触发器,BEFORE,AFTER,INSERT,UPDATE,DELETE|sql-dml,sql-constraints|触发器响应指定表事件，可检查跨记录规则或维护审计；注意行级语句级、执行时机和递归副作用。
+sql-embedded|sql|嵌入式 SQL 与游标|游标,动态SQL,宿主语言,参数绑定|sql-select|宿主程序执行 SQL 并处理结果；游标用于遍历结果，参数绑定避免拼接数据成为语法。
+sql-object|sql|对象关系扩展|嵌套关系,复杂类型,继承,引用,函数,过程|sql-basics,lang-oo|对象关系模型支持复杂值和类型体系；理解嵌套查询、对象引用及函数过程，不和传统平面关系混淆。
+nosql-partition|nosql|分片、复制与访问模型|分区,分片,哈希,复制,一致性,热点|nosql-cap|水平分片分配不同记录，复制保存同一记录多份。哈希较适合点查分布，范围分片有利于有序范围；需处理热点。
+nosql-systems|nosql|列族数据库与行键|HBase,列族,行键,GeminiDB|nosql-model,nosql-partition|列族与行键影响宽表存储和访问效率；行键设计决定范围查询和热点分布。关注教材原理而非产品当前版本。
+se-project|engineering|软件项目进度与风险|关键路径,PERT,进度,项目管理,风险|se-process|关键路径上的工期决定项目最短完成时间。范围、进度、成本、质量需协调管理；风险需识别、评估、响应。
+se-design|engineering|软件结构、接口与耦合|高内聚,低耦合,架构,模块,接口|se-model|设计将需求映射为架构及模块，控制模块依赖并保持职责集中；区分概念、架构和详细设计。
+se-maintenance|engineering|软件维护类型与评价|纠错性,适应性,完善性,预防性,维护|se-test|纠错修复缺陷，适应应对环境变化，完善改善能力，预防降低未来维护风险。变更后要回归测试。
+se-methods|engineering|构件复用与服务化方法|构件,复用,面向方面,AOP,服务化|se-design|构件提供可复用接口，服务化通过契约通信，面向方面分离横切关注点；复用与分布式协作也有运维和兼容成本。
+design-process|design|数据库设计阶段与交付物|数据库设计,概念设计,逻辑设计,物理设计,生命周期|db-model|需求、概念、逻辑、物理、实施、运行维护各阶段有不同目标与交付物，可根据验证结果迭代。
+design-requirements|design|数据需求与数据字典|需求分析,数据字典,业务规则,数据流|design-process,se-model|调查数据与处理需求，记录字段含义、业务约束、使用主体及访问量，为建模和验收提供依据。
+design-physical|design|数据库物理结构与索引选型|物理设计,索引,分区,存储,执行计划|design-logical,index-tree,index-cost|依据工作负载选存储结构、索引及分区，权衡读取、写入、空间和维护成本；验证真实执行计划。
+design-implementation|design|数据库实施和数据迁移|实施,数据迁移,加载,试运行,回滚|design-logical,design-physical|建库、清洗转换、导入数据和试运行；核对约束、数据数量及业务一致性，保留恢复和回滚方案。
+design-maintenance|design|数据库运行、监控与调优|监控,性能调优,慢查询,容量,运行维护|design-physical,tx-backup|以日志、查询计划、锁等待和资源利用证据定位瓶颈；数据库维护包含备份恢复、权限、容量及变更管理。
+tx-deadlock|transaction|事务死锁与锁粒度|事务死锁,锁粒度,意向锁,等待图|tx-lock,os-deadlock|等待图环可帮助检测锁依赖死锁，受害事务回滚释放锁；意向锁协调层次化锁定，粒度影响并发与管理成本。
+tx-security|transaction|数据库安全与审计|数据库安全,审计,权限,角色,完整性|sql-permission,db-integrity|控制未授权访问，记录重要操作，结合视图、角色、最小授权和约束；安全和完整性的治理目标不同。
+cloud-service|cloud|云服务模型和部署模型|IaaS,PaaS,SaaS,公有云,私有云,混合云|cloud-compute|服务模型按提供方管理边界区分；部署模型按资源归属、共享与组合区分。云的弹性涉及自动资源管理。
+bigdata-processing|cloud|大数据批流计算|MapReduce,计算,流处理,数据倾斜,Hadoop|cloud-compute|批计算处理有界集合，流计算处理持续事件；MapReduce 经映射、洗牌分组、归约汇总，数据倾斜影响负载均衡。
+distributed-tx|application|分布式查询与两阶段提交|两阶段提交,2PC,分布式事务,协调者,分布式查询|app-distributed,tx-acid|两阶段提交先询问参与者是否准备成功，再宣布提交或中止；它是原子提交协议而非两段锁，可能阻塞。
+web-data|application|Web 服务和数据库接口|Web,CGI,ASP,Servlet,JSP,数据库接口|app-dbms,sql-embedded|Web 客户端发送请求，服务端执行业务和数据库操作；数据访问层应管理参数绑定、连接、事务和权限。
+xml-data|application|XML 数据表示与关系映射|XML,标签,模式,文档,关系映射|db-data-model|XML 有层次、元素及属性；映射至关系库时用主从表、键和顺序信息维持结构，选择依据访问和更新需求。
+object-db|application|对象数据库与对象关系数据库|对象数据库,对象标识,引用,继承,对象关系|lang-oo,db-data-model,sql-object|对象模型强调持久对象身份、类型和复杂对象；对象关系数据库保持关系基础并支持复杂类型扩展。
+warehouse-etl|application|事实粒度、维度和 ETL|ETL,数据仓库,事实表,维度表,OLAP,OLTP|app-warehouse|事实表度量必须明确粒度，维度提供分析上下文；ETL 提取、转换、加载并维护数据质量。
+newsql|application|NewSQL 与分布式关系数据库|NewSQL,TiDB,分布式SQL,事务|app-distributed,distributed-tx|以关系查询和事务语义结合分布式能力，涉及分片复制、分布式事务、查询计算和跨节点协调代价。
+standards-process|standards|标准化、质量体系和过程成熟度|标准化,ISO 9000,质量管理,CMM,成熟度|se-process|标准建立共同规范，质量体系关注管理流程，过程成熟度用于评价和改进组织开发过程；区分标准类型和适用范围。
+ip-rights|standards|软件著作权、商业秘密和专利|软件著作权,商业秘密,专利,知识产权|standards-ip|保护对象和获得保护条件不同；教材用于知识学习，现实权利期限与适用规则需核对现行法律。

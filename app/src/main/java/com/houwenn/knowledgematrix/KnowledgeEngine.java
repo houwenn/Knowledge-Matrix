@@ -65,6 +65,7 @@ public final class KnowledgeEngine {
   exec("CREATE TABLE IF NOT EXISTS paper_sessions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, paper_id TEXT NOT NULL REFERENCES papers(id), mode TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, submitted_at TEXT NOT NULL DEFAULT '', current_position INTEGER NOT NULL DEFAULT 0)");
   exec("CREATE TABLE IF NOT EXISTS paper_session_items (session_id TEXT NOT NULL REFERENCES paper_sessions(id), question_id TEXT NOT NULL REFERENCES questions(id), position INTEGER NOT NULL, choice INTEGER, response TEXT NOT NULL DEFAULT '', self_grade INTEGER, PRIMARY KEY(session_id,question_id), UNIQUE(session_id,position))");
   exec("CREATE INDEX IF NOT EXISTS paper_sessions_owner ON paper_sessions(owner_id,paper_id,updated_at)");
+  TextbookV12.apply(this);
   migrated=true;
  }
  boolean original(Map<String,Object> q){String x=get(q,"source");return x.startsWith("公开真题摘录")||x.startsWith("个人原卷导入");}
@@ -132,7 +133,7 @@ public final class KnowledgeEngine {
    nodes.add(map("id",id,"group",node.get("module_name"),"name",node.get("name"),"description",node.get("description"),"keywords",new Json(get(node,"keywords")).parse(),"prerequisites",edges.stream().filter(e->get(e,"node_id").equals(id)).map(e->e.get("prerequisite_id")).collect(Collectors.toList()),"score",score,"status",status,"evidence",first.size(),"available",avail.size(),"correct",correct,"attemptCount",all.size()));
   }
   var stats=map("answered",ats.stream().map(a->a.get("qid")).distinct().count(),"total",qs.size(),"attempts",ats.size(),"accuracy",ats.isEmpty()?null:Math.round(100f*ats.stream().filter(a->b(a.get("correct"))).count()/ats.size()),"measured",nodes.stream().filter(x->x.get("score")!=null).count(),"mastered",nodes.stream().filter(x->get(x,"status").equals("初步掌握")).count(),"papers",ps.size(),"resources",rs.size());
-  return map("exam","软考 · 数据库系统工程师","mode","Android · 离线数据库","version","1.1","nodes",nodes,"questions",qs,"resources",rs,"papers",ps,"attempts",ats,"stats",stats,"dataset",new Json(get(row("SELECT value FROM dataset_metadata WHERE key='summary'"),"value")).parse());
+  return map("exam","软考 · 数据库系统工程师","mode","Android · 离线数据库","version","1.2","nodes",nodes,"questions",qs,"resources",rs,"papers",ps,"attempts",ats,"stats",stats,"dataset",new Json(get(row("SELECT value FROM dataset_metadata WHERE key='summary'"),"value")).parse());
  }
  @SuppressWarnings("unchecked")
  public synchronized String invoke(String path,String payload){
@@ -148,7 +149,7 @@ public final class KnowledgeEngine {
    migrate();
    String path="/api/"+route;
    if(path.equals("/api/bootstrap"))return response(200,bootstrap());
-   if(path.equals("/api/health"))return response(200,map("ok",true,"database","Android SQLite","version","1.1"));
+   if(path.equals("/api/health"))return response(200,map("ok",true,"database","Android SQLite","version","1.2"));
    if(path.startsWith("/api/resource-detail?id=")){
     String id=java.net.URLDecoder.decode(path.substring("/api/resource-detail?id=".length()),"UTF-8");
     var r=row("SELECT id,title,type,text,url,license,status,description FROM resources WHERE id=? AND (owner_id='' OR owner_id=?)",id,OWNER);

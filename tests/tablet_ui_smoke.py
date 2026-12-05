@@ -25,14 +25,34 @@ with tempfile.TemporaryDirectory() as d:
   page.add_init_script("""window.AndroidKnowledge={invoke(route,input){let x=new XMLHttpRequest();x.open('POST','/bridge',false);x.send(JSON.stringify({route,input}));return x.responseText;}}""")
   page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
   page.locator('h1').filter(has_text='学习总览').wait_for()
-  assert '59' in page.locator('#page').inner_text()
+  assert '91' in page.locator('#page').inner_text()
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
   page.evaluate("startPractice('', '全部', 'Z012')")
   assert page.locator('.shell').evaluate("(el)=>el.classList.contains('nav-collapsed')")
   assert page.locator('.focused-card').bounding_box()['width'] > 950
+  assert not page.locator('.sidebar').is_visible()
+  assert not page.locator('.topbar').is_visible()
+  assert page.locator('.compact-toolbar').bounding_box()['height'] <= 50
+  assert page.locator('.question-body').bounding_box()['height'] >= 660
+  page.locator('[data-action=toggle-focus]').click()
+  assert page.locator('.sidebar').is_visible()
   page.locator('[data-action=toggle-focus]').click()
   assert not page.locator('.sidebar').is_visible()
+  page.set_viewport_size({'width':1024,'height':640})
+  assert page.locator('.training-actions').bounding_box()['y']+page.locator('.training-actions').bounding_box()['height'] <= 640
+  assert page.locator('.question-body').bounding_box()['y'] < 60
+  assert page.locator('.question-body').bounding_box()['height'] >= 500
+  page.screenshot(path=str(root/'build/v12-tablet-single.png'))
+  page.evaluate("startPractice('', '全部', state.questions.find(q=>q.kind==='case').id)")
+  assert page.locator('#case-response').is_visible()
+  page.locator('#case-response').fill('测试案例草稿')
   page.locator('[data-action=toggle-focus]').click()
+  assert page.locator('#case-response').input_value()=='测试案例草稿'
+  page.locator('[data-action=toggle-focus]').click()
+  assert page.locator('[data-action=case-reference]').bounding_box()['y'] < 640
+  page.screenshot(path=str(root/'build/v12-tablet-case.png'))
+  page.evaluate("startPractice('', '全部', 'Z012')")
+  page.set_viewport_size({'width':1200,'height':800})
   page.locator('[data-action=open-filter]').click()
   assert page.locator('#draft-source').is_visible()
   page.locator('#draft-source').select_option('original')
@@ -44,8 +64,9 @@ with tempfile.TemporaryDirectory() as d:
   page.get_by_text('答题记录已保存',exact=True).wait_for(timeout=15000)
   assert page.locator('.option.right').count()==1
   page.locator('[data-action=open-card]').click()
-  assert page.locator('.drawer .q-chip').count()==59
+  assert page.locator('.drawer .q-chip').count()==91
   page.locator('.drawer-close').click()
+  page.locator('[data-action=toggle-focus]').click()
   page.locator('#nav [data-value=papers]').click()
   assert page.locator('.year-card').count()==7
   assert page.locator('.year-card a').count()==0
@@ -61,7 +82,7 @@ with tempfile.TemporaryDirectory() as d:
   page.reload()
   page.locator('#nav [data-value=papers]').click()
   page.locator('[data-action=papers-tab][data-value=practice]').click()
-  assert '继续练习' in page.locator('[data-action=paper-start]').inner_text()
+  assert '继续练习' in page.locator('[data-action=paper-start][data-value=book-core]').inner_text()
   page.locator('[data-action=paper-start][data-value=book-core]').click()
   assert '02 / 20' in page.locator('.question-progress').inner_text()
   page.locator('[data-action=open-submit]').click()
@@ -70,6 +91,18 @@ with tempfile.TemporaryDirectory() as d:
   assert page.locator('.feedback').count()==1
   page.locator('[data-action=paper-exit]').click()
   page.locator('#nav [data-value=sources]').click()
+  assert page.locator('.textbook-row').count()==6
+  page.locator('#source-chapter').select_option('12')
+  assert page.locator('.textbook-row').count()==4
+  page.locator('[data-action=read-resource][data-value="textbook12-12.2"]').click()
+  assert '印刷页 455–466' in page.locator('.reader').inner_text()
+  assert '冲突' in page.locator('.reader-body').inner_text()
+  page.locator('[data-action=study-section]').click()
+  assert '12.2' in page.locator('.scope-text').inner_text()
+  assert page.locator('.focused-card').is_visible()
+  page.locator('[data-action=toggle-focus]').click()
+  page.locator('#nav [data-value=sources]').click()
+  page.locator('[data-action=source-tab][data-value=open]').click()
   page.locator('[data-action=read-resource][data-value=bk20]').click()
   page.locator('.reader-body').wait_for()
   assert len(page.locator('.reader-body').inner_text())>30000
@@ -78,9 +111,10 @@ with tempfile.TemporaryDirectory() as d:
   page.locator('#nav [data-value=practice]').click()
   assert page.locator('.focused-card').bounding_box()['width']>=660
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  page.locator('[data-action=toggle-focus]').click()
   page.locator('#nav [data-value=home]').click()
   assert page.locator('h1').inner_text()=='学习总览'
   assert not errors,errors
   browser.close()
-  print('PASS v1.1 tablet UI: focus/collapse, filter, answer card, original-only paper centre, persistent whole-paper draft & submit, textbook reading, portrait & landscape')
+  print('PASS v1.2 tablet UI: focus/collapse, filter, answer card, original-only paper centre, persistent whole-paper draft & submit, textbook reading, portrait & landscape')
  server.shutdown()

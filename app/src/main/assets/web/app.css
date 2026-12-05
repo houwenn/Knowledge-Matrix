@@ -111,3 +111,71 @@ nav{display:flex;flex-direction:column;gap:4px}.nav-btn{display:flex;align-items
 .drawer .json-example{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.drawer textarea{width:100%;resize:vertical;font-size:13px}
 @media(min-width:721px) and (max-width:1024px){.shell:not(.nav-collapsed):not(.focus-mode){grid-template-columns:213px minmax(0,1fr)}.shell:not(.nav-collapsed) .sidebar{padding:20px 11px}.shell:not(.nav-collapsed) .brand{justify-content:flex-start;padding:0 10px 22px}.shell:not(.nav-collapsed) .brand>div:last-child,.shell:not(.nav-collapsed) .exam-switch,.shell:not(.nav-collapsed) .side-foot{display:block}.shell:not(.nav-collapsed) .nav-btn{display:flex;flex-direction:row;justify-content:flex-start;min-height:44px;font-size:13px;padding:9px 10px;gap:10px}}
 @media(max-width:720px){.shell.nav-collapsed,.shell.focus-mode{display:block}.shell.nav-collapsed>.sidebar{display:none}.nav-toggle span,.topbar .crumb,.topbar .slash{display:none}.topbar-left{gap:6px}.shell.training .page{padding:13px 14px 20px}.shell.training .topbar{padding:0 14px}.training-top{gap:8px}.training-title h1{font-size:21px}.scope-text{font-size:11px}.training-tools{gap:3px}.training-tools .icon-btn{padding:8px;min-height:40px}.training-tools .icon-btn span{display:none}.training-tools .btn{padding:6px 9px;min-height:40px}.focused-card{padding:17px 16px}.focused-card .stem{font-size:20px}.focused-card .option{font-size:15px;padding:11px 12px}.subject-grid{grid-template-columns:1fr}.year-card{padding:15px}.training-summary .segmented .chip{padding:7px 10px}.training-summary{gap:5px}.training-summary .muted-count{font-size:12px}.run-progress{display:none}.action-right{gap:5px}.training-actions .btn{min-width:80px}.drawer{width:min(480px,96vw);padding:23px 20px}}
+
+/* v1.2: study canvas has one compact toolbar, an independently scrollable answer
+   area, and persistent controls. Dimensions are CSS px, not physical pixels. */
+.shell.training{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.shell.training>.main{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.shell.training .topbar{display:none}
+.shell.training .page{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:none;height:100%;margin:0;padding:0 12px 8px;overflow:hidden}
+.compact-toolbar{flex:none;height:49px;min-height:49px;margin:0;gap:8px;padding:0 2px}
+.compact-toolbar .training-title{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.compact-title{display:flex;align-items:baseline;gap:9px;min-width:0;overflow:hidden}
+.compact-title strong{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-title .scope-text{display:block;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.compact-toolbar .training-tools{gap:5px}
+.compact-toolbar .icon-btn{min-height:40px;padding:6px 9px;border-color:transparent;background:transparent;border-radius:7px}
+.compact-toolbar .icon-btn:hover{background:var(--primary-bg)}
+.compact-toolbar .icon-btn svg{width:19px;height:19px}
+.compact-toolbar [data-action=toggle-focus] span,.compact-toolbar [data-action=paper-exit] span{display:none}
+.compact-toolbar .btn{min-height:36px;padding:6px 15px}
+.compact-toolbar .muted-count{font-size:12px;white-space:nowrap;margin:0 5px 0 0}
+.shell.training .focused-card{display:flex;flex:1;flex-direction:column;min-height:0;padding:0;overflow:hidden;box-shadow:none;border-radius:10px;margin:0}
+.question-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px clamp(16px,2vw,28px) 14px;scrollbar-width:thin}
+.focused-card .question-progress{margin-bottom:7px;gap:5px}
+.focused-card .question-progress strong{font-size:18px}
+.focused-card .question-progress .badge{font-size:11px}
+.focused-card .stem{font-size:clamp(18px,1.7vw,23px);line-height:1.6;margin:12px 0 14px;font-weight:610}
+.focused-card .options{gap:8px}
+.focused-card .option{min-height:48px;padding:8px 12px;align-items:center;line-height:1.5}
+.focused-card .option .letter{width:28px;height:28px;min-width:28px;align-self:center}
+.focused-card .option>span:last-child{line-height:1.5}
+.focused-card .training-actions{flex:none;min-height:56px;margin:0;padding:7px 14px;background:#fff;gap:9px;box-shadow:0 -3px 14px rgba(24,35,62,.035);display:flex;align-items:center;justify-content:space-between}
+.focused-card .training-actions .btn{min-height:42px;min-width:72px;padding:6px 13px}
+.focused-card .training-actions .confidence-line{margin:0;gap:8px;justify-content:center;flex:1}
+.focused-card .training-actions .confidence-line .segmented{padding:2px;gap:2px}
+.focused-card .training-actions .confidence-line .chip{min-height:33px;padding:6px 11px;font-size:12px}
+.focused-card .action-right{gap:6px}
+.question-info{margin-top:10px;font-size:12px}
+.case-card .question-body{display:flex;flex-direction:column}
+.case-card .question-body>.options{flex:1;min-height:155px;display:flex;flex-direction:column}
+.case-card .options .form-field{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;margin:0}
+.case-card .options textarea{min-height:116px;flex:1;resize:vertical;line-height:1.65;font-size:16px}
+.case-card .question-body:has(.feedback)>.options{flex:none}
+.case-card .question-body:has(.feedback) textarea{min-height:120px}
+.paper-result-strip{flex:none;display:flex;gap:16px;align-items:center;margin:0 0 6px;padding:7px 11px;border-radius:7px;font-size:13px}
+.paper-result-strip span{font-size:12px}
+@media(max-width:720px){
+ .shell.training .page{padding:0 7px 6px}
+ .compact-toolbar{height:48px;min-height:48px}
+ .compact-title{display:block;line-height:1.25}.compact-title strong{display:block;font-size:13px}.compact-title .scope-text{font-size:10px}
+ .compact-toolbar .training-tools .muted-count{display:none}
+ .compact-toolbar .icon-btn{padding:7px;gap:0}.compact-toolbar .icon-btn span{display:none}
+ .question-body{padding:12px 13px}.focused-card .stem{font-size:18px}
+ .focused-card .training-actions{gap:5px;padding:6px 9px;flex-wrap:wrap}
+ .focused-card .training-actions .confidence-line{flex:1 0 100%;order:-1;justify-content:center}
+ .focused-card .training-actions .btn{min-width:64px;padding:6px 11px}
+ .paper-result-strip{gap:7px;flex-wrap:wrap}
+}
+@media(max-width:420px){.compact-toolbar .training-title{gap:3px}.compact-toolbar .training-tools{gap:1px}.compact-toolbar .btn{padding:6px 9px}.compact-title .scope-text{max-width:130px}}
+
+/* A browsable chapter index, rather than 74 ungrouped material cards. */
+.textbook-index{padding:20px 23px}.textbook-heading{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.textbook-heading h2{font-size:19px}.textbook-heading p{font-size:13px;color:var(--muted);margin-top:4px}
+.chapter-picker{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;flex:none}
+.chapter-picker select{border:1px solid var(--line);border-radius:8px;background:#fafbfc;padding:9px 10px;max-width:300px;min-height:42px;color:var(--ink)}
+.chapter-heading{font-size:15px;margin:16px 0 7px;color:var(--sub)}
+.textbook-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.textbook-row-main{min-width:0;flex:1}.textbook-row-main strong{display:block;font-size:15px;font-weight:600;line-height:1.45}.textbook-row-main small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.textbook-row .dep-list{flex:none;gap:6px}
+@media(max-width:720px){.textbook-index{padding:15px}.textbook-heading{flex-direction:column;align-items:stretch}.chapter-picker select{flex:1;max-width:none;min-width:0}.textbook-row{gap:7px}.textbook-row .btn{padding:6px 9px;min-height:36px}}

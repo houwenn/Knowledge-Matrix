@@ -12,7 +12,7 @@ public class PaperSessionSmoke {
   try {
    try(Jdbc db=new Jdbc(file)){
     KnowledgeEngine e=new KnowledgeEngine(db);
-    var before=call(e,"bootstrap",Map.of(),200);check(l(before.get("questions")).size()==59,"existing v1.0 content");
+    var before=call(e,"bootstrap",Map.of(),200);check(l(before.get("questions")).size()==91,"existing and newly added learning content");
     check(count(paper(before,"2022-single").get("originalCount"))==2,"only two original excerpts");
     call(e,"paper-start",Map.of("paperId","2022-single"),400);
     var partial=session(call(e,"paper-start",Map.of("paperId","2022-single","allowPartial",true),200));check(count(partial.get("total"))==2&&"partial".equals(partial.get("mode")),"partial excludes adaptations");

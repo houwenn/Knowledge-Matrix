@@ -31,7 +31,9 @@ public class EngineSmoke {
    try(Jdbc db=new Jdbc(file)){
     KnowledgeEngine e=new KnowledgeEngine(db);
     Map<String,Object> b=call(e,"bootstrap",Map.of(),200);
-    check(l(b.get("nodes")).size()==52&&l(b.get("questions")).size()==59&&l(b.get("resources")).size()==50,"seed counts");
+    check(l(b.get("nodes")).size()==103&&l(b.get("questions")).size()==91&&l(b.get("resources")).size()==124,"seed counts");
+    check(count(m(b.get("dataset")).get("textbookSections"))==74,"textbook section metadata");
+    check(l(b.get("resources")).stream().filter(x->"教材精读".equals(x.get("type"))).count()==74,"textbook sections");
     check(l(b.get("questions")).stream().noneMatch(q->q.containsKey("answer")),"answer leak");
     Map<String,Object> q=l(b.get("questions")).stream().filter(x->"Z012".equals(x.get("id"))).findFirst().orElseThrow();
     Map<String,Object> attempt=Map.of("qid",q.get("id"),"choice",1,"confidence","sure","requestId","test");
@@ -56,9 +58,9 @@ public class EngineSmoke {
    try(Jdbc db=new Jdbc(file)){
     var b=call(new KnowledgeEngine(db),"bootstrap",Map.of(),200);
     check(count(m(b.get("stats")).get("attempts"))==2,"persistence");
-    check(l(b.get("resources")).size()==51&&l(b.get("questions")).size()==60,"import persistence/deduplication");
+    check(l(b.get("resources")).size()==125&&l(b.get("questions")).size()==92,"import persistence/deduplication");
    }
-   System.out.println("PASS Android Java knowledge engine: 52 nodes, 59 questions, 50 resources, answers, cases, deduplication, full text, notes, import, persistence, FK checks");
+   System.out.println("PASS Android Java knowledge engine: 103 nodes, 91 questions, 124 resources, answers, cases, deduplication, full text, notes, import, persistence, FK checks");
   }finally{Files.deleteIfExists(file);}
  }
 }

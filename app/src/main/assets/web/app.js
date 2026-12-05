@@ -21,8 +21,9 @@ icons.back='<path d="m15 18-6-6 6-6M9 12h12"/>';
 icons.close='<path d="m6 6 12 12M18 6 6 18"/>';
 const NAV=[["home","学习总览","home"],["map","知识地图","map"],["practice","专项练习","practice"],["papers","试卷中心","paper"],["sources","资料库","source"],["report","学习记录","report"]];
 let state, page="home", selectedNode="sql-select", groupFilter="全部", nodeFilter="", practiceFilter="全部", currentQ="", selectedChoice=null, confidence="sure", result=null;
-let sourceFilter="", paperFilter="", kindFilter="", caseResponse="", caseReference=null, activeResource=null, importText="", importAuthorized=false;
+let sourceFilter="", paperFilter="", kindFilter="", sectionFilter="", caseResponse="", caseReference=null, activeResource=null, importText="", importAuthorized=false;
 let draft={title:"",url:"",text:"",nodes:[]}, suggestions=[], searched=false, saving=false, searchTerm="";
+let sourceTab="textbook",sourceChapter="7";
 let sidebarCollapsed=false, focusMode=false, layer="", pendingFilter=null, papersTab="past", importMode="paper", paperSession=null, position=0, saveTimer=null;
 const groupIcons={"SQL 语言":"SQL","关系理论":"NF","事务与恢复":"TX","存储与索引":"IDX"};
 function badge(status){const cls={"初步掌握":"good","薄弱":"bad","待巩固":"warn","待验证":"verify","可用于测试":"teal","出版社书目":"good","已核对入口":"verify","不保证完整":"warn","索引待授权":"warn","答对":"good","答错":"bad","正确":"good","错误":"bad"}[status]||"";return '<span class="badge '+cls+'">'+esc(status)+'</span>'}
@@ -50,18 +51,20 @@ async function api(path,body){
 function requestId(){return globalThis.crypto?.randomUUID?.()??(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2));}
 
 function navigate(to){
- layer="";page=to;if(to==="practice"||to==="paperRun"){sidebarCollapsed=true;}else focusMode=false;render();window.scrollTo({top:0,behavior:"instant"});
+ layer="";page=to;if(to==="practice"||to==="paperRun"){sidebarCollapsed=true;focusMode=true;}else focusMode=false;render();window.scrollTo({top:0,behavior:"instant"});
 }
 function iconBtn(k,label,action,value="",extra=""){return '<button class="icon-btn '+extra+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(k)+'<span>'+esc(label)+'</span></button>'}
+function textbookFor(q){const rs=state.resources.filter(r=>r.type==="教材精读"&&r.nodes.includes(q.nodeId)),section=q.source.match(/教材章节自测（原创） · (\d+\.\d+)$/)?.[1];return (section?rs.find(r=>r.id==="textbook12-"+section):null)||rs[0]}
+function textbookButton(q){const r=textbookFor(q);return r?btn("复习教材小节","read-resource","link",r.id):""}
 function paperBy(id){return state.papers.find(p=>p.id===id)}
 function original(q){return /^(公开真题摘录|个人原卷导入)/.test(q.source)}
 function recalled(q){return /^(公开回忆题摘录|个人回忆卷导入)/.test(q.source)}
 function sourceName(q){return q.source.startsWith("个人原卷导入")?"个人原卷":q.source.startsWith("个人回忆卷导入")?"个人回忆卷":original(q)?"原题":recalled(q)?"回忆原题":q.source.includes("改编")?"考点改编":q.source.includes("教材")?"教材练习":"练习题"}
-function filterSummary(){return [nodeFilter?nodeBy(nodeFilter)?.name:groupFilter!=="全部"?groupFilter:"全部知识点",kindFilter==="single"?"单选":kindFilter==="case"?"案例":"",sourceFilter==="original"?"原题":sourceFilter==="recall"?"回忆题":sourceFilter==="practice"?"练习题":"",paperFilter?paperBy(paperFilter)?.title:""].filter(Boolean).join(" · ")}
-function clearFilters(){groupFilter="全部";nodeFilter="";paperFilter="";kindFilter="";sourceFilter="";currentQ="";resetQuestion()}
+function filterSummary(){return [sectionFilter?state.resources.find(r=>r.id===sectionFilter)?.title:"",nodeFilter?nodeBy(nodeFilter)?.name:groupFilter!=="全部"?groupFilter:"全部知识点",kindFilter==="single"?"单选":kindFilter==="case"?"案例":"",sourceFilter==="original"?"原题":sourceFilter==="recall"?"回忆题":sourceFilter==="practice"?"练习题":"",paperFilter?paperBy(paperFilter)?.title:""].filter(Boolean).join(" · ")}
+function clearFilters(){groupFilter="全部";nodeFilter="";paperFilter="";kindFilter="";sourceFilter="";sectionFilter="";currentQ="";resetQuestion()}
 
 function openNode(id){selectedNode=id;searchTerm="";navigate("map")}
-function startPractice(id="",filter="全部",qid="",paper="",kind=""){nodeFilter=id;groupFilter="全部";practiceFilter=filter;paperFilter=paper;kindFilter=kind;sourceFilter="";currentQ=qid;resetQuestion();navigate("practice")}
+function startPractice(id="",filter="全部",qid="",paper="",kind="",section=""){sectionFilter=section;nodeFilter=id;groupFilter="全部";practiceFilter=filter;paperFilter=paper;kindFilter=kind;sourceFilter="";currentQ=qid;resetQuestion();navigate("practice")}
 function resetQuestion(){selectedChoice=null;confidence="sure";result=null;caseResponse="";caseReference=null;}
 function readCase(){const el=$("#case-response");if(el)caseResponse=el.value;}
 function stat(label,value,detail,ico){return '<div class="stat"><div class="label">'+esc(label)+icon(ico)+'</div><strong>'+value+'</strong><small>'+esc(detail)+'</small></div>'}
@@ -79,11 +82,11 @@ function home(){
  '<section class="card study-focus"><div class="focus-main"><div class="focus-icon">'+icon("target")+'</div><div><div class="focus-meta">'+esc(rec.kind)+'</div><h2 class="focus-title">'+esc(rec.n.name)+'</h2><p>'+esc(rec.n.group)+' · '+esc(rec.reason)+'</p></div></div>'+btn("开始练习","practice-start","primary",rec.n.id)+'</section>'+
  '<div class="grid stats">'+stat("已练习",s.answered+'<span> / '+s.total+'</span>',"不同题目","practice")+stat("正确率",s.accuracy===null?"—":s.accuracy+'<span>%</span>',"含案例自评","check")+stat("已测评",s.measured+'<span> / '+state.nodes.length+'</span>',"知识节点","map")+stat("初步掌握",s.mastered+'<span> 项</span>',"已验证知识点","target")+'</div>'+
  '<div class="grid cols"><section class="card"><div class="card-head"><h2>知识模块</h2>'+btn("查看全部","nav","link","map")+'</div>'+modules+'</section><section class="card"><div class="card-head"><h2>最近学习</h2>'+btn("全部记录","nav","link","report")+'</div>'+(recent||'<div class="empty">'+icon("clock")+'<strong>暂无学习记录</strong><p>开始一次练习</p></div>')+'</section></div>'+
- '<div class="muted-line">知识库 '+state.nodes.length+' 节点 · '+state.dataset.openChapters+' 章开放教材 · '+state.stats.total+' 道练习 · '+state.dataset.paperSources+' 份历年资料来源</div>';
+ '<div class="muted-line">知识库 '+state.nodes.length+' 节点 · '+state.dataset.openChapters+' 章开放教材 · '+(state.dataset.textbookSections||0)+' 节教材精读 · '+state.stats.total+' 道练习 · '+state.dataset.paperSources+' 份历年资料来源</div>';
 }
 function mapPage(){
  const search=searchTerm.toLowerCase();const listed=state.nodes.filter(n=>(n.name+" "+n.group+" "+n.description).toLowerCase().includes(search));
- const n=nodeBy(selectedNode)||state.nodes[0], predecessors=n.prerequisites.map(nodeBy), successors=state.nodes.filter(k=>k.prerequisites.includes(n.id)), qs=state.questions.filter(q=>q.nodeId===n.id), rs=state.resources.filter(r=>r.nodes.includes(n.id));
+ const n=nodeBy(selectedNode)||state.nodes[0], predecessors=n.prerequisites.map(nodeBy), successors=state.nodes.filter(k=>k.prerequisites.includes(n.id)), qs=state.questions.filter(q=>q.nodeId===n.id), rs=state.resources.filter(r=>r.nodes.includes(n.id)).sort((a,b)=>Number(b.type==="教材精读")-Number(a.type==="教材精读"));
  let tree=groups().map(g=>{let ns=listed.filter(n=>n.group===g);return ns.length?'<div class="group-label"><span>'+esc(g)+'</span><span>'+ns.length+'</span></div>'+ns.map(k=>'<button class="node-btn '+(k.id===n.id?"selected":"")+'" data-action="node" data-value="'+k.id+'"><span class="node-pip '+pip(k.status)+'"></span><span class="node-name">'+esc(k.name)+'</span>'+badge(k.status)+'</button>').join(""):""}).join("");
  const deps=arr=>arr.length?'<div class="dep-list">'+arr.map(x=>'<button class="dep" data-action="node" data-value="'+x.id+'">'+esc(x.name)+badge(x.status)+'</button>').join("")+'</div>':'<p>无</p>';
  return title("知识地图","知识模块、掌握情况与学习依赖")+
@@ -96,7 +99,8 @@ function mapPage(){
  '<div class="detail-sect"><h3>关联资料 · '+rs.length+' 条</h3>'+rs.map(r=>'<div class="q-mini"><span>'+esc(r.title)+'</span>'+badge(r.status)+(r.contentLength?btn("阅读","read-resource","small",r.id):safeLink(r.url))+'</div>').join("")+btn("管理资料","nav","small","sources")+'</div></section></div>';
 }
 function filtered(){
- let arr=state.questions.filter(q=>(!nodeFilter||q.nodeId===nodeFilter)&&(groupFilter==="全部"||nodeBy(q.nodeId).group===groupFilter)&&(!paperFilter||q.paper===paperFilter)&&(!kindFilter||q.kind===kindFilter)&&(!sourceFilter||sourceFilter==="original"&&original(q)||sourceFilter==="recall"&&recalled(q)||sourceFilter==="practice"&&!original(q)&&!recalled(q)));
+ let sectionNodes=sectionFilter?state.resources.find(r=>r.id===sectionFilter)?.nodes:undefined;
+ let arr=state.questions.filter(q=>(!sectionNodes||sectionNodes.includes(q.nodeId))&&(!nodeFilter||q.nodeId===nodeFilter)&&(groupFilter==="全部"||nodeBy(q.nodeId).group===groupFilter)&&(!paperFilter||q.paper===paperFilter)&&(!kindFilter||q.kind===kindFilter)&&(!sourceFilter||sourceFilter==="original"&&original(q)||sourceFilter==="recall"&&recalled(q)||sourceFilter==="practice"&&!original(q)&&!recalled(q)));
  if(practiceFilter==="未做")arr=arr.filter(q=>!first(q.id)||q.id===currentQ&&result);
  if(practiceFilter==="错题")arr=arr.filter(q=>last(q.id)&&!last(q.id).correct||q.id===currentQ&&result);
  return arr;
@@ -104,21 +108,20 @@ function filtered(){
 function ensureQ(){const arr=filtered();if(!arr.some(q=>q.id===currentQ)){currentQ=arr[0]?.id||"";resetQuestion()}return arr}
 function practice(){
  const arr=ensureQ(),q=qBy(currentQ),total=arr.length,index=arr.findIndex(q=>q.id===currentQ),done=arr.filter(q=>first(q.id)).length;
- const top='<div class="training-top"><div class="training-title"><h1>专项练习</h1><span class="scope-text">'+esc(filterSummary())+'</span></div><div class="training-tools">'+iconBtn("filter","筛选","open-filter")+(total?iconBtn("grid","答题卡","open-card"):"")+iconBtn("menu",focusMode?"退出专注":"专注","toggle-focus")+'</div></div>'+
- '<div class="training-summary"><div class="segmented">'+["全部","未做","错题"].map(k=>chip(k,"practice-filter",practiceFilter===k,k)).join("")+'</div><span class="muted-count">'+done+' / '+total+' 已练习</span></div>';
+ const top='<div class="training-top compact-toolbar"><div class="training-title">'+iconBtn("menu",focusMode?"导航":"收起导航","toggle-focus")+'<div class="compact-title"><strong>专项练习</strong><span class="scope-text">'+esc(practiceFilter==="全部"?filterSummary():practiceFilter+" · "+filterSummary())+'</span></div></div><div class="training-tools"><span class="muted-count">'+done+' / '+total+' 已练习</span>'+iconBtn("filter","筛选","open-filter")+(total?iconBtn("grid","答题卡","open-card"):"")+'</div></div>';
  if(!q)return top+'<div class="card empty">'+icon("practice")+'<strong>没有符合条件的题目</strong><p>调整筛选条件，继续学习。</p>'+btn("重置筛选","clear-filters","primary")+'</div>';
  const n=nodeBy(q.nodeId),prev=first(q.id);
  let feedback="";
  if(result){
   const answer=q.kind==="case"?result.answerText:q.choices[result.answer];
-  feedback='<div class="feedback '+(result.correct?"":"wrong")+'"><h3>'+(q.kind==="case"?(result.correct?"自评掌握":"自评待巩固"):(result.correct?"回答正确":"回答错误")+' · '+String.fromCharCode(65+result.answer))+'</h3><p>'+esc(answer)+'</p><p class="explanation"><strong>解析</strong>　'+esc(result.explanation||"暂无解析")+'</p><p class="feedback-node">'+esc(n.name)+' · '+esc(n.status)+' '+btn("查看知识点","node","link",n.id)+'</p></div>';
+  feedback='<div class="feedback '+(result.correct?"":"wrong")+'"><h3>'+(q.kind==="case"?(result.correct?"自评掌握":"自评待巩固"):(result.correct?"回答正确":"回答错误")+' · '+String.fromCharCode(65+result.answer))+'</h3><p>'+esc(answer)+'</p><p class="explanation"><strong>解析</strong>　'+esc(result.explanation||"暂无解析")+'</p><p class="feedback-node">'+esc(n.name)+' · '+esc(n.status)+' '+btn("查看知识点","node","link",n.id)+textbookButton(q)+'</p></div>';
  }
- const options=q.kind==='case'?'<div class="form-field"><label for="case-response">我的作答</label><textarea id="case-response" rows="7" maxlength="12000" '+(result||caseReference?"readonly":"")+' placeholder="填写解题过程和答案">'+esc(result?.response??caseResponse)+'</textarea></div>':q.choices.map((opt,i)=>'<button class="option '+(result?i===result.answer?"right":i===selectedChoice&&!result.correct?"wrong":"":i===selectedChoice?"selected":"")+'" data-action="choose" data-value="'+i+'" '+(result||saving?"disabled":"")+'><span class="letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(opt)+'</span></button>').join("");
- return top+'<section class="card practice-card focused-card"><div class="question-progress"><span><strong>'+String(index+1).padStart(2,"0")+'</strong> / '+total+' · '+(q.kind==="case"?"案例分析":"单项选择")+'</span><div class="question-labels"><span class="badge teal">'+esc(n.name)+'</span><span class="badge">'+esc(sourceName(q))+'</span></div></div>'+bars((index+1)*100/total,"thin")+
+ const options=q.kind==='case'?'<div class="form-field"><label for="case-response">我的作答</label><textarea id="case-response" rows="4" maxlength="12000" '+(result||caseReference?"readonly":"")+' placeholder="填写解题过程和答案">'+esc(result?.response??caseResponse)+'</textarea></div>':q.choices.map((opt,i)=>'<button class="option '+(result?i===result.answer?"right":i===selectedChoice&&!result.correct?"wrong":"":i===selectedChoice?"selected":"")+'" data-action="choose" data-value="'+i+'" '+(result||saving?"disabled":"")+'><span class="letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(opt)+'</span></button>').join("");
+ return top+'<section class="card practice-card focused-card '+(q.kind==="case"?"case-card":"single-card")+'"><div class="question-body"><div class="question-progress"><span><strong>'+String(index+1).padStart(2,"0")+'</strong> / '+total+' · '+(q.kind==="case"?"案例分析":"单项选择")+'</span><div class="question-labels"><span class="badge teal">'+esc(n.name)+'</span><span class="badge">'+esc(sourceName(q))+'</span></div></div>'+bars((index+1)*100/total,"thin")+
  '<p class="stem">'+esc(q.stem)+'</p><div class="options">'+options+'</div>'+
- (result?feedback:caseReference?'<div class="feedback"><h3>参考答案</h3><p class="source-text">'+esc(caseReference.answerText)+'</p><p>'+esc(caseReference.explanation)+'</p><div class="dep-list">'+btn("掌握","case-grade","primary","1")+btn("待巩固","case-grade","","0")+'</div></div>':'<div class="confidence-line"><span>确信度</span><div class="segmented">'+[["sure","确定"],["unsure","不确定"],["guess","猜测"]].map(([v,l])=>chip(l,"confidence",confidence===v,v)).join("")+'</div>'+(prev?'<small>复答</small>':'')+'</div>')+
- '<div class="training-actions">'+(index>0?btn("上一题","step-question","","-1"):'<span></span>')+'<div class="action-right">'+(result?(index+1<total?btn("下一题","next-question","primary",q.id):btn("完成","practice-end","primary")):q.kind==="case"?(caseReference?"":btn("对照答案","case-reference","primary")):'<button class="btn primary" data-action="submit" '+(selectedChoice===null||saving?"disabled":"")+'>'+(saving?"提交中…":"提交答案")+'</button>')+(index+1<total&&!result&&!caseReference?btn("跳过","step-question","link","1"):"")+'</div></div>'+
- '<details class="question-info"><summary>题目详情</summary><p>'+esc(q.source)+' · '+esc(paperBy(q.paper)?.title||"")+' · '+esc(q.number)+'</p>'+btn("查看知识点","node","link",n.id)+'</details></section>';
+ (result?feedback:caseReference?'<div class="feedback"><h3>参考答案</h3><p class="source-text">'+esc(caseReference.answerText)+'</p><p>'+esc(caseReference.explanation)+'</p></div>':"")+
+ '<details class="question-info"><summary>题目详情</summary><p>'+esc(q.source)+' · '+esc(paperBy(q.paper)?.title||"")+' · '+esc(q.number)+'</p>'+btn("查看知识点","node","link",n.id)+'</details>'+'</div>'+
+ '<div class="training-actions">'+(index>0?btn("上一题","step-question","","-1"):'<span></span>')+(result||caseReference?"":'<div class="confidence-line"><span>确信度</span><div class="segmented">'+[["sure","确定"],["unsure","不确定"],["guess","猜测"]].map(([v,l])=>chip(l,"confidence",confidence===v,v)).join("")+'</div></div>')+'<div class="action-right">'+(result?(index+1<total?btn("下一题","next-question","primary",q.id):btn("完成","practice-end","primary")):q.kind==="case"?(caseReference?btn("待巩固","case-grade","","0")+btn("掌握","case-grade","primary","1"):btn("对照答案","case-reference","primary")):'<button class="btn primary" data-action="submit" '+(selectedChoice===null||saving?"disabled":"")+'>'+(saving?"提交中…":"提交答案")+'</button>')+(index+1<total&&!result&&!caseReference?btn("跳过","step-question","link","1"):"")+'</div></div>'+'</section>';
 }
 function paperCard(p){
  const expected=p.expectedCount, count=p.availableCount||0, complete=!!p.complete, isPractice=!!p.practice;
@@ -140,16 +143,16 @@ function papers(){
 function paperRun(){
  const p=paperBy(paperSession.paperId),s=paperSession,total=s.total,idx=Math.min(position,total-1),item=s.items[idx],q=qBy(item.qid),finished=s.status==="submitted",mode=s.mode==="complete"?"整卷练习":s.mode==="practice"?"教材练习卷":s.mode==="recall"?"整卷练习 · 含回忆题":"原题片段练习";
  const label=finished?"交卷回顾":mode;
- const top='<div class="training-top"><div class="training-title"><div class="run-title">'+iconBtn("back","返回","paper-exit")+'<div><h1>'+esc(p.title)+'</h1><span class="scope-text">'+esc(label)+'</span></div></div></div><div class="training-tools">'+iconBtn("grid","答题卡","open-card")+iconBtn("menu",focusMode?"退出专注":"专注","toggle-focus")+(finished?"":btn("交卷","open-submit","primary"))+'</div></div>';
- const statLine=finished?'<div class="paper-result-strip"><div><span>作答</span><strong>'+s.answered+' / '+total+'</strong></div>'+(s.objective?'<div><span>单选正确</span><strong>'+s.correct+' / '+s.objective+'</strong></div>':"")+(s.caseTotal?'<div><span>案例自评</span><strong>'+s.graded+' / '+s.caseTotal+'</strong></div>':"")+'<div><span>状态</span><strong>已交卷</strong></div></div>':'<div class="training-summary"><span class="muted-count">已作答 '+s.answered+' / '+total+'</span><div class="run-progress">'+bars(s.answered*100/total)+'</div><span class="muted-count">答案交卷后公布</span></div>';
- let options=q.kind==="case"?'<div class="form-field"><label for="paper-response">我的作答</label><textarea id="paper-response" rows="9" maxlength="12000" '+(finished?"readonly":"")+' placeholder="填写解题过程">'+esc(item.response)+'</textarea></div>':q.choices.map((opt,i)=>'<button class="option '+(finished?(i===item.answer?"right":i===item.choice?"wrong":""):i===item.choice?"selected":"")+'" data-action="paper-choice" data-value="'+i+'" '+(finished?"disabled":"")+'><span class="letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(opt)+'</span></button>').join("");
- let review=finished?'<div class="feedback '+(q.kind==="single"&&!item.correct?"wrong":"")+'"><h3>'+ (q.kind==="single"?(item.answered?(item.correct?"回答正确":"回答错误"):"未作答")+' · '+String.fromCharCode(65+item.answer):"参考答案")+'</h3><p>'+esc(q.kind==="single"?q.choices[item.answer]:item.answerText)+'</p><p class="explanation">'+esc(item.explanation||"暂无解析")+'</p>'+(q.kind==="case"&&item.answered?(item.selfGrade===null?'<div class="dep-list">'+btn("已掌握","paper-grade","primary","1")+btn("待巩固","paper-grade","","0")+'</div>':badge(item.selfGrade===1?"自评掌握":"自评待巩固")):"")+'<p class="feedback-node">'+esc(nodeBy(q.nodeId).name)+' '+btn("查看知识点","node","link",q.nodeId)+'</p></div>':"";
- return top+statLine+'<section class="card practice-card focused-card"><div class="question-progress"><span><strong>'+String(idx+1).padStart(2,"0")+'</strong> / '+total+' · '+(q.kind==="case"?"案例分析":"单项选择")+'</span><div class="question-labels"><span class="badge">'+esc(q.number)+' 题</span><span class="badge">'+esc(sourceName(q))+'</span></div></div>'+bars((idx+1)*100/total,"thin")+'<p class="stem">'+esc(q.stem)+'</p><div class="options">'+options+'</div>'+review+
+ const top='<div class="training-top compact-toolbar"><div class="training-title">'+iconBtn("back","返回","paper-exit")+iconBtn("menu",focusMode?"导航":"收起导航","toggle-focus")+'<div class="compact-title"><strong>'+esc(p.title)+'</strong><span class="scope-text">'+esc(label)+'</span></div></div><div class="training-tools"><span class="muted-count training-summary">已作答 '+s.answered+' / '+total+'</span>'+iconBtn("grid","答题卡","open-card")+(finished?"":btn("交卷","open-submit","primary"))+'</div></div>';
+ const statLine=finished?'<div class="paper-result-strip"><span>已交卷</span><span>已作答 '+s.answered+' / '+total+'</span>'+(s.objective?'<span>单选正确 '+s.correct+' / '+s.objective+'</span>':"")+(s.caseTotal?'<span>案例自评 '+s.graded+' / '+s.caseTotal+'</span>':"")+'</div>':"";
+ let options=q.kind==="case"?'<div class="form-field"><label for="paper-response">我的作答</label><textarea id="paper-response" rows="4" maxlength="12000" '+(finished?"readonly":"")+' placeholder="填写解题过程">'+esc(item.response)+'</textarea></div>':q.choices.map((opt,i)=>'<button class="option '+(finished?(i===item.answer?"right":i===item.choice?"wrong":""):i===item.choice?"selected":"")+'" data-action="paper-choice" data-value="'+i+'" '+(finished?"disabled":"")+'><span class="letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(opt)+'</span></button>').join("");
+ let review=finished?'<div class="feedback '+(q.kind==="single"&&!item.correct?"wrong":"")+'"><h3>'+ (q.kind==="single"?(item.answered?(item.correct?"回答正确":"回答错误"):"未作答")+' · '+String.fromCharCode(65+item.answer):"参考答案")+'</h3><p>'+esc(q.kind==="single"?q.choices[item.answer]:item.answerText)+'</p><p class="explanation">'+esc(item.explanation||"暂无解析")+'</p>'+(q.kind==="case"&&item.answered?(item.selfGrade===null?'<div class="dep-list">'+btn("已掌握","paper-grade","primary","1")+btn("待巩固","paper-grade","","0")+'</div>':badge(item.selfGrade===1?"自评掌握":"自评待巩固")):"")+'<p class="feedback-node">'+esc(nodeBy(q.nodeId).name)+' '+btn("查看知识点","node","link",q.nodeId)+textbookButton(q)+'</p></div>':"";
+ return top+statLine+'<section class="card practice-card focused-card '+(q.kind==="case"?"case-card":"single-card")+'"><div class="question-body"><div class="question-progress"><span><strong>'+String(idx+1).padStart(2,"0")+'</strong> / '+total+' · '+(q.kind==="case"?"案例分析":"单项选择")+'</span><div class="question-labels"><span class="badge">'+esc(q.number)+' 题</span><span class="badge">'+esc(sourceName(q))+'</span></div></div>'+bars((idx+1)*100/total,"thin")+'<p class="stem">'+esc(q.stem)+'</p><div class="options">'+options+'</div>'+review+'</div>'+
  '<div class="training-actions">'+(idx>0?btn("上一题","paper-step","","-1"):"<span></span>")+'<div class="action-right">'+(!finished&&q.kind==="single"&&item.choice!==null?btn("清除选项","paper-clear","link"):"")+(idx+1<total?btn("下一题","paper-step","primary","1"):finished?btn("返回试卷","paper-exit","primary"):btn("检查答题卡","open-card","primary"))+'</div></div></section>';
 }
 function filterLayer(){
  const f=pendingFilter;const sel=(id,label,opts,val)=>'<label class="filter-field"><span>'+label+'</span><select id="'+id+'">'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===val?"selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label>';
- return '<div class="layer-body"><h2>筛选题目</h2><p class="layer-sub">只保留当前需要训练的内容。</p><div class="filter-fields">'+sel("draft-group","知识模块",[["全部","全部模块"],...groups().map(g=>[g,g])],f.group)+sel("draft-node","知识点",[["","全部知识点"],...state.nodes.filter(n=>f.group==="全部"||n.group===f.group).map(n=>[n.id,n.name])],f.node)+sel("draft-kind","题型",[["","全部题型"],["single","单项选择"],["case","案例分析"]],f.kind)+sel("draft-source","题目来源",[["","全部来源"],["original","原题"],["recall","回忆题"],["practice","改编与教材练习"]],f.source)+sel("draft-paper","年份 / 试卷",[["","全部试卷"],...state.papers.map(p=>[p.id,p.title])],f.paper)+'</div><div class="layer-footer">'+btn("重置","reset-draft","")+btn("应用筛选","apply-filter","primary")+'</div></div>';
+ return '<div class="layer-body"><h2>筛选题目</h2><p class="layer-sub">只保留当前需要训练的内容。</p><div class="filter-fields">'+sel("draft-status","练习状态",[["全部","全部"],["未做","未做"],["错题","错题"]],f.status)+sel("draft-section","教材小节",[["","全部小节"],...state.resources.filter(r=>r.type==="教材精读").map(r=>[r.id,r.title])],f.section)+sel("draft-group","知识模块",[["全部","全部模块"],...groups().map(g=>[g,g])],f.group)+sel("draft-node","知识点",[["","全部知识点"],...state.nodes.filter(n=>f.group==="全部"||n.group===f.group).map(n=>[n.id,n.name])],f.node)+sel("draft-kind","题型",[["","全部题型"],["single","单项选择"],["case","案例分析"]],f.kind)+sel("draft-source","题目来源",[["","全部来源"],["original","原题"],["recall","回忆题"],["practice","改编与教材练习"]],f.source)+sel("draft-paper","年份 / 试卷",[["","全部试卷"],...state.papers.map(p=>[p.id,p.title])],f.paper)+'</div><div class="layer-footer">'+btn("重置","reset-draft","")+btn("应用筛选","apply-filter","primary")+'</div></div>';
 }
 function answerLayer(){
  const isPaper=page==="paperRun",arr=isPaper?paperSession.items:filtered(),completed=isPaper?paperSession.answered:arr.filter(q=>first(q.id)).length,submitted=isPaper&&paperSession.status==="submitted";
@@ -186,14 +189,23 @@ function appBack(){
  if(page!=="home"){navigate("home");return true}
  return false;
 }
+const chapterNames=["计算机系统知识","程序语言基础知识","数据结构与算法","操作系统基础","网络基础知识","数据库技术基础","关系数据库","SQL 语言","非关系型数据库 NoSQL","系统开发与运行","数据库设计","事务管理","云计算与大数据处理","数据库主流应用技术","标准化和知识产权","数据库设计与案例分析"];
+function textbookIndex(){
+ const all=state.resources.filter(r=>r.type==="教材精读"),rs=all.filter(r=>r.id.startsWith("textbook12-"+sourceChapter+"."));
+ const options=chapterNames.map((x,i)=>'<option value="'+(i+1)+'" '+(String(i+1)===sourceChapter?"selected":"")+'>'+String(i+1).padStart(2,"0")+' · '+esc(x)+'</option>').join("");
+ return '<section class="card textbook-index"><div class="textbook-heading"><div><h2>数据库系统工程师教程（第4版）</h2><p>16 章 · '+all.length+' 节 · 纸书 / PDF 页码定位</p></div><label class="chapter-picker"><span>章节</span><select id="source-chapter" aria-label="选择教材章节">'+options+'</select></label></div><h3 class="chapter-heading">第 '+sourceChapter+' 章 · '+esc(chapterNames[Number(sourceChapter)-1])+'</h3>'+rs.map(r=>{let qs=state.questions.filter(q=>r.nodes.includes(q.nodeId)),done=qs.filter(q=>first(q.id)).length;return '<div class="textbook-row"><div class="textbook-row-main"><strong>'+esc(r.title)+'</strong><small>'+esc(r.description.match(/印刷页 [^·]+/)?.[0]?.trim()||"")+' · '+r.nodes.length+' 知识点 · '+done+'/'+qs.length+' 题已练</small></div><div class="dep-list">'+btn("阅读","read-resource","small primary",r.id)+(qs.length?btn("练习","study-section","small",r.id):"")+'</div></div>'}).join("")+'</section>';
+}
 function sources(){
- if(activeResource)return title(activeResource.title,"资料阅读",btn("返回资料库","close-resource",""))+'<section class="card reader"><div class="res-top">'+badge(activeResource.status)+safeLink(activeResource.url,"原文来源")+'</div><p class="muted-line">'+esc(activeResource.description)+'</p><p class="muted-line">'+esc(activeResource.license)+'</p><div class="reader-body">'+esc(activeResource.text)+'</div></section>';
- return title("资料库","指定教材目录、开放教材正文与个人资料",btn("添加资料","focus-import","primary"))+
- ''+
- '<div class="grid resource-grid">'+state.resources.map(r=>'<section class="card resource-card"><div class="res-top"><span class="type">'+esc(r.type)+'</span>'+badge(r.status)+'</div><h3>'+esc(r.title)+'</h3><p>'+esc(r.description)+'</p>'+(r.contentLength?'<div class="source-text">'+esc(r.excerpt)+(r.contentLength>140?'…':'')+'</div>':"")+(r.nodes.length?'<div class="dep-list">'+(r.nodes.length<=4?r.nodes.map(id=>btn(nodeBy(id).name,"node","small",id)).join(""):'<span class="badge teal">已关联 '+r.nodes.length+' 个节点</span>')+'</div>':"") + (r.contentLength?btn('阅读资料','read-resource','small primary',r.id):'')+safeLink(r.url)+'</section>').join("")+'</div>'+
- '<section class="card section" id="import-section"><div class="card-head"><h2>导入参考文本</h2><span class="badge teal">文本关联</span></div><div class="import-layout"><div><div class="form-field"><label for="source-title">资料标题</label><input id="source-title" maxlength="160" value="'+esc(draft.title)+'" placeholder="例如：我的数据库课程笔记"></div><div class="form-field"><label for="source-url">来源链接（选填）</label><input id="source-url" type="url" maxlength="1000" value="'+esc(draft.url)+'" placeholder="https://..."></div><div class="form-field"><label for="source-body">文本内容</label><textarea id="source-body" rows="6" maxlength="50000" placeholder="例如：LEFT JOIN 保留左表记录，未匹配的右表字段为 NULL。">'+esc(draft.text)+'</textarea><small>请使用有权导入的资料。</small></div>'+btn("生成关联建议","suggest","primary")+'</div><div><h3>候选知识节点</h3><p style="font-size:13px;margin:6px 0 12px">选择关联节点（支持多选）。</p>'+
+ if(activeResource){const r=state.resources.find(r=>r.id===activeResource.id),nodes=r?.nodes||[],textbook=activeResource.type==="教材精读",qs=state.questions.filter(q=>nodes.includes(q.nodeId));return title(activeResource.title,textbook?"教材学习笔记":"资料阅读",btn("返回资料库","close-resource",""))+'<section class="card reader"><div class="res-top">'+badge(activeResource.status)+safeLink(activeResource.url,"原文来源")+'</div><p class="muted-line">'+esc(activeResource.description)+'</p><p class="muted-line">'+esc(activeResource.license)+'</p><div class="reader-body">'+esc(activeResource.text)+'</div>'+(nodes.length?'<div class="detail-sect"><h3>关联知识点</h3><div class="dep-list">'+nodes.map(id=>btn(nodeBy(id).name,"node","small",id)).join("")+'</div></div>':"")+(textbook&&qs.length?'<div class="detail-sect">'+btn("练习本节 · "+qs.length+" 题","study-section","primary",r.id)+'</div>':"")+'</section>';}
+ const header=title("资料库","教材精读、开放教材与个人资料",btn("添加资料","focus-import","primary"))+'<div class="paper-toolbar"><div class="segmented">'+chip("教材精读","source-tab",sourceTab==="textbook","textbook")+chip("开放教材","source-tab",sourceTab==="open","open")+chip("其他资料","source-tab",sourceTab==="other","other")+'</div></div>';
+ if(sourceTab==="textbook")return header+textbookIndex();
+ const resources=state.resources.filter(r=>sourceTab==="open"?r.type==="开放教材":r.type!=="开放教材"&&r.type!=="教材精读");
+ return header+
+ '<div class="grid resource-grid">'+resources.map(r=>'<section class="card resource-card"><div class="res-top"><span class="type">'+esc(r.type)+'</span>'+badge(r.status)+'</div><h3>'+esc(r.title)+'</h3><p>'+esc(r.description)+'</p>'+(r.contentLength?'<div class="source-text">'+esc(r.excerpt)+(r.contentLength>140?'…':'')+'</div>':"")+(r.nodes.length?'<div class="dep-list">'+(r.nodes.length<=4?r.nodes.map(id=>btn(nodeBy(id).name,"node","small",id)).join(""):'<span class="badge teal">已关联 '+r.nodes.length+' 个节点</span>')+'</div>':"") + (r.contentLength?btn('阅读资料','read-resource','small primary',r.id):'')+safeLink(r.url)+'</section>').join("")+'</div>'
+ +(sourceTab==="other"?
+  '<section class="card section" id="import-section"><div class="card-head"><h2>导入参考文本</h2><span class="badge teal">文本关联</span></div><div class="import-layout"><div><div class="form-field"><label for="source-title">资料标题</label><input id="source-title" maxlength="160" value="'+esc(draft.title)+'" placeholder="例如：我的数据库课程笔记"></div><div class="form-field"><label for="source-url">来源链接（选填）</label><input id="source-url" type="url" maxlength="1000" value="'+esc(draft.url)+'" placeholder="https://..."></div><div class="form-field"><label for="source-body">文本内容</label><textarea id="source-body" rows="6" maxlength="50000" placeholder="例如：LEFT JOIN 保留左表记录，未匹配的右表字段为 NULL。">'+esc(draft.text)+'</textarea><small>请使用有权导入的资料。</small></div>'+btn("生成关联建议","suggest","primary")+'</div><div><h3>候选知识节点</h3><p style="font-size:13px;margin:6px 0 12px">选择关联节点（支持多选）。</p>'+
  (searched?(suggestions.length?suggestions.map(x=>'<div class="suggestion"><strong>'+esc(x.name)+'</strong> · 命中 '+esc(x.hits.join("、"))+'</div>').join(""):'<div class="notice amber">未匹配到知识点，请手动选择。</div>'):"")+
- '<div class="import-choices">'+state.nodes.map(n=>'<label class="check-label"><input type="checkbox" data-node-check="'+n.id+'" '+(draft.nodes.includes(n.id)?"checked":"")+'> '+esc(n.name)+'</label>').join("")+'</div>'+btn(saving?"保存中…":"确认并保存关联","save-resource","primary")+'</div></div></section>';
+ '<div class="import-choices">'+state.nodes.map(n=>'<label class="check-label"><input type="checkbox" data-node-check="'+n.id+'" '+(draft.nodes.includes(n.id)?"checked":"")+'> '+esc(n.name)+'</label>').join("")+'</div>'+btn(saving?"保存中…":"确认并保存关联","save-resource","primary")+'</div></div></section>':"");
 }
 function report(){
  let attempted=state.attempts.slice().reverse();
@@ -222,9 +234,9 @@ document.addEventListener("click",async e=>{
  if(a==="nav"){if(page==="paperRun"){await exitPaper();}activeResource=null;navigate(v)}
  if(a==="toggle-sidebar"){if(page==="paperRun"){await savePaper(position)}sidebarCollapsed=!sidebarCollapsed;focusMode=false;render()}
  if(a==="toggle-focus"){if(page==="paperRun"){await savePaper(position)}focusMode=!focusMode;sidebarCollapsed=true;render()}
- if(a==="open-filter"){pendingFilter={group:groupFilter,node:nodeFilter,kind:kindFilter,source:sourceFilter,paper:paperFilter};layer="filter";renderLayer()}
- if(a==="reset-draft"){pendingFilter={group:"全部",node:"",kind:"",source:"",paper:""};renderLayer()}
- if(a==="apply-filter"){groupFilter=pendingFilter.group;nodeFilter=pendingFilter.node;kindFilter=pendingFilter.kind;sourceFilter=pendingFilter.source;paperFilter=pendingFilter.paper;currentQ="";resetQuestion();layer="";render()}
+ if(a==="open-filter"){pendingFilter={group:groupFilter,node:nodeFilter,kind:kindFilter,source:sourceFilter,paper:paperFilter,status:practiceFilter,section:sectionFilter};layer="filter";renderLayer()}
+ if(a==="reset-draft"){pendingFilter={group:"全部",node:"",kind:"",source:"",paper:"",status:"全部",section:""};renderLayer()}
+ if(a==="apply-filter"){groupFilter=pendingFilter.group;nodeFilter=pendingFilter.node;kindFilter=pendingFilter.kind;sourceFilter=pendingFilter.source;paperFilter=pendingFilter.paper;practiceFilter=pendingFilter.status||"全部";sectionFilter=pendingFilter.section||"";currentQ="";resetQuestion();layer="";render()}
  if(a==="clear-filters"){clearFilters();practiceFilter="全部";render()}
  if(a==="open-card"){if(page==="paperRun"){await savePaper(position)}layer="card";renderLayer()}
  if(a==="close-layer"){layer="";renderLayer()}
@@ -246,7 +258,7 @@ document.addEventListener("click",async e=>{
  if(a==="node"){if(page==="paperRun")await exitPaper();openNode(v)}
  if(a==="practice-start")startPractice(v);
  if(a==="paper-practice")startPractice("","全部","",v);
- if(a==="read-resource"){activeResource=await api("resource-detail?id="+encodeURIComponent(v));navigate("sources");}
+ if(a==="read-resource"){if(page==="paperRun")await exitPaper();activeResource=await api("resource-detail?id="+encodeURIComponent(v));if(activeResource.type==="教材精读"){sourceTab="textbook";sourceChapter=v.split("-").at(-1).split(".")[0]}else if(activeResource.type==="开放教材")sourceTab="open";else sourceTab="other";navigate("sources");}
  if(a==="close-resource"){activeResource=null;render();}
  if(a==="focus-question-import")$("#question-import").scrollIntoView({behavior:"smooth"});
  if(a==="import-questions"){if(saving)return;if(!importAuthorized){toast("请先确认有权导入");return}let data;try{data=JSON.parse(importText)}catch{toast("JSON 格式错误");return}saving=true;render();try{const d=await api(importMode==="paper"?"import-paper":"import-questions",{data,authorized:true});state=d.state;importText="";importAuthorized=false;layer="";toast("试题导入完成")}finally{saving=false;render()}}
@@ -254,22 +266,24 @@ document.addEventListener("click",async e=>{
  if(a==="specific-q")startPractice(qBy(v).nodeId,"全部",v);
  if(a==="practice-filter"){practiceFilter=v;currentQ="";resetQuestion();render()}
  if(a==="question"){layer="";currentQ=v;resetQuestion();render();window.scrollTo({top:0,behavior:"instant"})}
- if(a==="choose"){selectedChoice=Number(v);render()}
- if(a==="confidence"){confidence=v;render()}
+ if(a==="choose"){const y=$(".question-body")?.scrollTop||0;selectedChoice=Number(v);render();$(".question-body").scrollTop=y}
+ if(a==="confidence"){const y=$(".question-body")?.scrollTop||0;confidence=v;render();$(".question-body").scrollTop=y}
  if(a==="submit"){
    if(saving||selectedChoice===null)return;
    const params={qid:currentQ,choice:selectedChoice,confidence,requestId:requestId()};saving=true;render();
    try{const d=await api("attempt",params);state=d.state;result=d.result;toast("答题记录已保存")}
-   finally{saving=false;render()}
+   finally{saving=false;render();$(".feedback")?.scrollIntoView({block:"nearest"})}
  }
- if(a==="case-reference"){if(!caseResponse.trim()){toast("请先填写作答");return}caseReference=await api("case-reference",{qid:currentQ,response:caseResponse});render();}
+ if(a==="case-reference"){if(!caseResponse.trim()){toast("请先填写作答");return}caseReference=await api("case-reference",{qid:currentQ,response:caseResponse});render();$(".feedback")?.scrollIntoView({block:"nearest"});}
  if(a==="case-grade"){if(saving||!caseReference)return;saving=true;render();try{const d=await api("attempt",{qid:currentQ,choice:v,response:caseResponse,confidence,requestId:requestId()});state=d.state;result=d.result;toast("自评已保存")}finally{saving=false;render()}}
  if(a==="next-question"){
    const arr=filtered(), idx=arr.findIndex(q=>q.id===currentQ);const next=arr[(idx+1)%arr.length];
    if(arr.length===1){startPractice()}
    else{currentQ=next?.id||"";resetQuestion();render();window.scrollTo({top:0,behavior:"instant"})}
  }
- if(a==="focus-import")$("#import-section")?.scrollIntoView({behavior:"smooth"});
+ if(a==="source-tab"){sourceTab=v;activeResource=null;render()}
+ if(a==="study-section"){activeResource=null;startPractice("","全部","","","",v)}
+ if(a==="focus-import"){sourceTab="other";activeResource=null;render();$("#import-section")?.scrollIntoView({behavior:"smooth"})}
  if(a==="suggest"){
    if(!draft.text.trim()){toast("请先输入参考文本");return}
    const d=await api("suggest",{text:draft.text});suggestions=d.matches;searched=true;draft.nodes=[...new Set([...draft.nodes,...suggestions.slice(0,2).map(x=>x.id)])];render();$("#import-section").scrollIntoView({behavior:"smooth"});
@@ -281,6 +295,7 @@ document.addEventListener("click",async e=>{
  }catch(err){toast(err.message||"操作失败")}
 });
 document.addEventListener("change",e=>{
+ if(e.target.id==="source-chapter"){sourceChapter=e.target.value;render()}
  if(layer==="filter"&&e.target.id.startsWith("draft-")){const k=e.target.id.slice(6);pendingFilter[k]=e.target.value;if(k==="group"){pendingFilter.node="";renderLayer()}}
  if(page==="paperRun"&&e.target.id==="paper-response"&&paperSession?.status==="active"){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}savePaper(position).catch(e=>toast(e.message))}
 

@@ -1,2 +1,3 @@
 d6a5b4524315b9c4b17f5e68355def506d3e40371943f78bc6f026bf953305db  release/zhixi-v1.0.0.apk
 955a704da35cc4f6a22d1c730889ad2f9bebfd87d969ec9fa3db65b92af32ace  release/zhixi-v1.1.0.apk
+6ff46d4dd35a7c541aeb2cae5130e79852594cb90cc6d91bac68b0761bc8ba22  release/zhixi-v1.2.0.apk
