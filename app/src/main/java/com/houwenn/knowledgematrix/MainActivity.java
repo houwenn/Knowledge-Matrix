@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
  }
  @Override public void onBackPressed(){
   if(web==null){super.onBackPressed();return;}
-  web.evaluateJavascript("(function(){if(typeof page!=='undefined'&&page!=='home'){if(typeof activeResource!=='undefined'&&activeResource){activeResource=null;render();}else{navigate('home');}return true;}return false;})()",r->{if(!"true".equals(r))super.onBackPressed();});
+  web.evaluateJavascript("(typeof appBack==='function'?appBack():false)",r->{if(!"true".equals(r))super.onBackPressed();});
  }
  @Override protected void onDestroy(){
   destroyed=true;

@@ -25,3 +25,9 @@ CREATE INDEX questions_by_paper ON questions(paper_id,node_id);
 CREATE INDEX resources_by_owner ON resources(owner_id);
 --> statement-breakpoint
 CREATE TABLE dataset_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS paper_sessions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, paper_id TEXT NOT NULL REFERENCES papers(id), mode TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, submitted_at TEXT NOT NULL DEFAULT '', current_position INTEGER NOT NULL DEFAULT 0);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS paper_session_items (session_id TEXT NOT NULL REFERENCES paper_sessions(id), question_id TEXT NOT NULL REFERENCES questions(id), position INTEGER NOT NULL, choice INTEGER, response TEXT NOT NULL DEFAULT '', self_grade INTEGER, PRIMARY KEY(session_id,question_id), UNIQUE(session_id,position));
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS paper_sessions_owner ON paper_sessions(owner_id,paper_id,updated_at);
